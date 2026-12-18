@@ -1,8 +1,4 @@
 # Databricks notebook source
-# /// script
-# [tool.databricks.environment]
-# environment_version = "6"
-# ///
 # MAGIC %md
 # MAGIC Downloads the mmCIF file of each PDB entry and saves 5 sections of it into `bronze_*` Delta tables.
 # MAGIC - IDs come from `control.config_pdb_actualizer` (active only).
