@@ -30,5 +30,7 @@ CREATE TABLE IF NOT EXISTS pdb_lab.control.history_pdb_actualizer (
 
 CREATE TABLE IF NOT EXISTS pdb_lab.control.register_pdb_actualizer (
   entry_id STRING NOT NULL,
-  actualized_at TIMESTAMP
+  actualized_at TIMESTAMP,
+  etag STRING COMMENT 'ETag of the mmCIF file at the last download',
+  data_hash STRING COMMENT 'Fingerprint of the bronze data, to detect changes'
 );
