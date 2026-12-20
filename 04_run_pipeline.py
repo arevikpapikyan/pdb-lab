@@ -6,7 +6,10 @@
 # MAGIC - Runs `02_bronze_ingest`, then `03_silver`.
 # MAGIC - At the end, sets the end time and status `SUCCESS`, or `FAILED` with the failed step and a short error.
 # MAGIC   The full error of a step is in that step's run, linked from this notebook's output.
-# MAGIC - If a step fails, the error is raised again, so the run is shown as failed.
+# MAGIC - If a step fails, all changes of this run are rolled back: every bronze and silver table and the register
+# MAGIC   are restored to their Delta version from before the run, and tables created by the run are dropped.
+# MAGIC   The history table is not rolled back, it keeps the log of the failed run.
+# MAGIC - After a failure the error is raised again, so the run is shown as failed.
 # MAGIC - Rows left `RUNNING` by an interrupted earlier run are set to `FAILED` at the start of the next run.
 # MAGIC   So don't start two runs at the same time.
 
@@ -17,6 +20,7 @@ import uuid
 
 CATALOG = "pdb_lab"
 HISTORY = f"{CATALOG}.control.history_pdb_actualizer"
+REGISTER = f"{CATALOG}.control.register_pdb_actualizer"
 STEPS = ["./02_bronze_ingest", "./03_silver"]  # run in this order
 
 # MANUAL when started by hand; the daily job will pass SCHEDULED
@@ -32,6 +36,31 @@ UPDATE {HISTORY}
 SET status = 'FAILED', error_message = 'Interrupted (cancelled or cluster stopped)'
 WHERE status = 'RUNNING'
 """)
+
+# COMMAND ----------
+
+def table_versions():
+    """Current Delta version of every table the pipeline writes: all bronze and silver tables and the register."""
+    tables = [REGISTER]
+    for schema in ["bronze", "silver"]:
+        rows = spark.sql(f"SHOW TABLES IN {CATALOG}.{schema}").collect()
+        tables += [f"{CATALOG}.{schema}.{r.tableName}" for r in rows if not r.isTemporary]
+    return {t: spark.sql(f"DESCRIBE HISTORY {t} LIMIT 1").first().version for t in tables}
+
+
+def rollback(versions_before):
+    """Put every table back to its version from before the run. Drop tables the run created."""
+    for table, version in table_versions().items():
+        if table not in versions_before:
+            spark.sql(f"DROP TABLE {table}")
+            print(f"{table}: dropped (created by this run)")
+        elif version != versions_before[table]:
+            spark.sql(f"RESTORE TABLE {table} TO VERSION AS OF {versions_before[table]}")
+            print(f"{table}: restored to version {versions_before[table]}")
+
+
+# Remember the table versions now, to be able to roll back if a step fails
+versions_before = table_versions()
 
 # COMMAND ----------
 
@@ -77,7 +106,13 @@ try:
         print(f"Running {step}")
         dbutils.notebook.run(step, 0)  # 0 = no time limit
 except Exception as e:
-    finish("FAILED", short_error(step, e))
+    error_message = short_error(step, e)
+    try:
+        rollback(versions_before)
+        error_message += " (changes rolled back)"
+    except Exception as rollback_error:
+        error_message += f" (ROLLBACK FAILED: {str(rollback_error).strip().splitlines()[0]})"
+    finish("FAILED", error_message[:1000])
     raise
 finish("SUCCESS")
 print(f"Run {run_id} finished")
