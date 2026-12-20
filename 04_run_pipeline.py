@@ -23,9 +23,10 @@ HISTORY = f"{CATALOG}.control.history_pdb_actualizer"
 REGISTER = f"{CATALOG}.control.register_pdb_actualizer"
 STEPS = ["./02_bronze_ingest", "./03_silver"]  # run in this order
 
-# MANUAL when started by hand; the daily job will pass SCHEDULED
-dbutils.widgets.dropdown("trigger_type", "MANUAL", ["MANUAL", "SCHEDULED"])
-trigger_type = dbutils.widgets.get("trigger_type")
+# How the run was started. The daily job passes {{job.trigger.type}}:
+# "periodic" for the scheduled run, other values (e.g. "onetime" for Run now) count as manual.
+dbutils.widgets.text("trigger_type", "MANUAL")
+trigger_type = "SCHEDULED" if dbutils.widgets.get("trigger_type").upper() in ("SCHEDULED", "PERIODIC") else "MANUAL"
 
 # COMMAND ----------
 
