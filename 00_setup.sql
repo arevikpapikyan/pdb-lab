@@ -34,3 +34,10 @@ CREATE TABLE IF NOT EXISTS pdb_lab.control.register_pdb_actualizer (
   etag STRING COMMENT 'ETag of the mmCIF file at the last download',
   data_hash STRING COMMENT 'Fingerprint of the bronze data, to detect changes'
 );
+
+CREATE TABLE IF NOT EXISTS pdb_lab.control.source_files_pdb_actualizer (
+  file_name STRING NOT NULL COMMENT 'e.g. pdb_seqres.txt.gz',
+  url STRING COMMENT 'Where the file is downloaded from',
+  etag STRING COMMENT 'ETag of the file at the last download',
+  downloaded_at TIMESTAMP
+);
