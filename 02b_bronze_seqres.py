@@ -71,8 +71,7 @@ local_path = os.path.join(tempfile.mkdtemp(), FILE_NAME)
 with session.get(URL, timeout=300, stream=True) as resp:
     resp.raise_for_status()
     with open(local_path, "wb") as f:
-        for chunk in resp.iter_content(chunk_size=1024 * 1024):
-            f.write(chunk)
+        f.writelines(resp.iter_content(chunk_size=1024 * 1024))
 print(f"Downloaded {os.path.getsize(local_path) / 1e6:.1f} MB")
 
 # COMMAND ----------
