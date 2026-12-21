@@ -3,7 +3,7 @@
 # MAGIC Runs the whole pipeline and logs each run in `control.history_pdb_actualizer`.
 # MAGIC - Start the pipeline with this notebook, on demand or from the daily job.
 # MAGIC - At the start, adds a row with status `RUNNING`: run ID, user, trigger type, input IDs and start time.
-# MAGIC - Runs `02_bronze_ingest`, then `03_silver`.
+# MAGIC - Runs `02_bronze_ingest`, `02b_bronze_seqres`, then `03_silver`.
 # MAGIC - At the end, sets the end time and status `SUCCESS`, or `FAILED` with the failed step and a short error.
 # MAGIC   The full error of a step is in that step's run, linked from this notebook's output.
 # MAGIC - If a step fails, all changes of this run are rolled back: every bronze and silver table, the register
@@ -23,7 +23,7 @@ CATALOG = "pdb_lab"
 HISTORY = f"{CATALOG}.control.history_pdb_actualizer"
 REGISTER = f"{CATALOG}.control.register_pdb_actualizer"
 SOURCE_FILES = f"{CATALOG}.control.source_files_pdb_actualizer"
-STEPS = ["./02_bronze_ingest", "./03_silver"]  # run in this order
+STEPS = ["./02_bronze_ingest", "./02b_bronze_seqres", "./03_silver"]  # run in this order
 
 # How the run was started. The daily job passes {{job.trigger.type}}:
 # "periodic" for the scheduled run, other values (e.g. "onetime" for Run now) count as manual.
