@@ -1,8 +1,4 @@
 # Databricks notebook source
-# /// script
-# [tool.databricks.environment]
-# environment_version = "6"
-# ///
 # MAGIC %md
 # MAGIC Runs the whole pipeline and logs each run in `control.history_pdb_actualizer`.
 # MAGIC - Start the pipeline with this notebook, on demand or from the daily job.
