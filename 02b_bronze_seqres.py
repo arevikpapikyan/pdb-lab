@@ -20,7 +20,9 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-CATALOG = "pdb_lab"
+# Catalog to work in: passed by 04_run_pipeline, pdb_lab when the notebook is run alone
+dbutils.widgets.text("catalog", "pdb_lab")
+CATALOG = dbutils.widgets.get("catalog")
 SOURCE_FILES = f"{CATALOG}.control.source_files_pdb_actualizer"
 TABLE = f"{CATALOG}.bronze.bronze_pdb_seqres"
 FILE_NAME = "pdb_seqres.txt.gz"
@@ -139,4 +141,5 @@ print(f"{FILE_NAME}: ETag saved")
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT * FROM pdb_lab.bronze.bronze_pdb_seqres WHERE entry_id IN ('4hhb', '3j3q') ORDER BY entry_id, chain_id
+# MAGIC USE CATALOG IDENTIFIER(:catalog);
+# MAGIC SELECT * FROM bronze.bronze_pdb_seqres WHERE entry_id IN ('4hhb', '3j3q') ORDER BY entry_id, chain_id
