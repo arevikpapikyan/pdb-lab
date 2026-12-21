@@ -1,0 +1,36 @@
+# Databricks Asset Bundle: describes the PDB pipeline job, so one command deploys it to a workspace.
+# Deploy: databricks bundle deploy -t dev (or -t prod)
+bundle:
+  name: pdb_lab
+
+include:
+  - resources/*.yml
+
+# Files that are not needed in the workspace
+sync:
+  exclude:
+    - .github/**
+    - ruff.toml
+
+variables:
+  catalog:
+    description: Catalog the pipeline works in (must already exist, see 00_setup)
+
+targets:
+  # Test copy: job named "[dev <user>] ...", schedule paused, own catalog
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://adb-7405610280323968.8.azuredatabricks.net
+    variables:
+      catalog: pdb_lab_dev
+
+  # The real daily job on the real data
+  prod:
+    mode: production
+    workspace:
+      host: https://adb-7405610280323968.8.azuredatabricks.net
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: pdb_lab

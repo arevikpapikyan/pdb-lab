@@ -1,0 +1,33 @@
+# The daily pipeline job: runs 04_run_pipeline (bronze, silver, history, rollback on error)
+resources:
+  jobs:
+    pdb_actualizer:
+      name: pdb_actualizer_daily
+      description: Runs 04_run_pipeline once a day and on demand. Bronze ingest, silver, history logging and rollback on error.
+      max_concurrent_runs: 1  # 04 expects only one run at a time
+      schedule:
+        quartz_cron_expression: "0 0 2 * * ?"  # every day at 02:00
+        timezone_id: UTC
+      tasks:
+        - task_key: run_pipeline
+          job_cluster_key: pipeline_cluster
+          notebook_task:
+            notebook_path: ../04_run_pipeline.py
+            base_parameters:
+              catalog: ${var.catalog}
+              trigger_type: "{{job.trigger.type}}"  # "periodic" for the scheduled run
+          libraries:
+            - requirements: ../requirements.txt  # gemmi
+      # A small single-node cluster, created for each run and deleted after it
+      job_clusters:
+        - job_cluster_key: pipeline_cluster
+          new_cluster:
+            spark_version: 18.x-scala2.13
+            node_type_id: Standard_D4ds_v5
+            num_workers: 0
+            data_security_mode: USER_ISOLATION
+            spark_conf:
+              spark.databricks.cluster.profile: singleNode
+              spark.master: local[*, 4]
+            custom_tags:
+              ResourceClass: SingleNode
