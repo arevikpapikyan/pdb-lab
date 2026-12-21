@@ -1,0 +1,2 @@
+# Names that Databricks creates in every notebook
+builtins = ["spark", "dbutils"]
