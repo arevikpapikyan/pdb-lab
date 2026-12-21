@@ -1,8 +1,4 @@
 # Databricks notebook source
-# /// script
-# [tool.databricks.environment]
-# environment_version = "6"
-# ///
 # MAGIC %md
 # MAGIC Downloads `pdb_seqres.txt.gz` (FASTA sequences of every chain in the PDB) and saves it into `bronze.bronze_pdb_seqres`.
 # MAGIC - The whole file is kept, as in the source. Silver keeps only the entries from the config table.
