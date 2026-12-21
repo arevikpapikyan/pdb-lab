@@ -1,7 +1,7 @@
 # Databricks notebook source
 # MAGIC %md
 # MAGIC Downloads the mmCIF file of each PDB entry and saves 5 sections of it into `bronze_*` Delta tables.
-# MAGIC - IDs come from `control.config_pdb_actualizer` (active only).
+# MAGIC - IDs come from `control.config_pdb_actualizer` (active only). Spaces around an ID are removed.
 # MAGIC - Values are kept as text, as in the source. Only `?` and `.` (mmCIF for "unknown" / "not applicable") become NULL.
 # MAGIC - Skips the download if the file's ETag is the same as last time.
 # MAGIC - Skips the rewrite if the downloaded data is the same as last time (compared by a hash).
@@ -23,7 +23,9 @@ from pyspark.sql.types import StringType, StructField, StructType
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-CATALOG = "pdb_lab"
+# Catalog to work in: passed by 04_run_pipeline, pdb_lab when the notebook is run alone
+dbutils.widgets.text("catalog", "pdb_lab")
+CATALOG = dbutils.widgets.get("catalog")
 REGISTER = f"{CATALOG}.control.register_pdb_actualizer"
 URL = "https://files.wwpdb.org/pub/pdb/data/structures/all/mmCIF/{}.cif.gz"
 
@@ -60,7 +62,7 @@ CATEGORIES = {
 
 # Pick the IDs to process: all active IDs from the config table
 rows = spark.sql(f"SELECT entry_id FROM {CATALOG}.control.config_pdb_actualizer WHERE is_active").collect()
-entry_ids = sorted({r.entry_id.upper() for r in rows})
+entry_ids = sorted({r.entry_id.strip().upper() for r in rows})
 bad = [x for x in entry_ids if not re.fullmatch(r"[0-9A-Z]{4}", x)]
 if bad:
     raise ValueError(f"Invalid PDB IDs (must be 4 letters/digits): {bad}")
@@ -214,9 +216,10 @@ WHEN NOT MATCHED THEN
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT 'bronze_entity' AS table_name, source_entry_id, count(*) AS row_count FROM pdb_lab.bronze.bronze_entity GROUP BY ALL
-# MAGIC UNION ALL SELECT 'bronze_entity_poly_seq', source_entry_id, count(*) FROM pdb_lab.bronze.bronze_entity_poly_seq GROUP BY ALL
-# MAGIC UNION ALL SELECT 'bronze_chem_comp', source_entry_id, count(*) FROM pdb_lab.bronze.bronze_chem_comp GROUP BY ALL
-# MAGIC UNION ALL SELECT 'bronze_pdbx_database_pdb_obs_spr', source_entry_id, count(*) FROM pdb_lab.bronze.bronze_pdbx_database_pdb_obs_spr GROUP BY ALL
-# MAGIC UNION ALL SELECT 'bronze_exptl', source_entry_id, count(*) FROM pdb_lab.bronze.bronze_exptl GROUP BY ALL
+# MAGIC USE CATALOG IDENTIFIER(:catalog);
+# MAGIC SELECT 'bronze_entity' AS table_name, source_entry_id, count(*) AS row_count FROM bronze.bronze_entity GROUP BY ALL
+# MAGIC UNION ALL SELECT 'bronze_entity_poly_seq', source_entry_id, count(*) FROM bronze.bronze_entity_poly_seq GROUP BY ALL
+# MAGIC UNION ALL SELECT 'bronze_chem_comp', source_entry_id, count(*) FROM bronze.bronze_chem_comp GROUP BY ALL
+# MAGIC UNION ALL SELECT 'bronze_pdbx_database_pdb_obs_spr', source_entry_id, count(*) FROM bronze.bronze_pdbx_database_pdb_obs_spr GROUP BY ALL
+# MAGIC UNION ALL SELECT 'bronze_exptl', source_entry_id, count(*) FROM bronze.bronze_exptl GROUP BY ALL
 # MAGIC ORDER BY table_name, source_entry_id
