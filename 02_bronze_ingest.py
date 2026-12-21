@@ -23,7 +23,9 @@ from pyspark.sql.types import StringType, StructField, StructType
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-CATALOG = "pdb_lab"
+# Catalog to work in: passed by 04_run_pipeline, pdb_lab when the notebook is run alone
+dbutils.widgets.text("catalog", "pdb_lab")
+CATALOG = dbutils.widgets.get("catalog")
 REGISTER = f"{CATALOG}.control.register_pdb_actualizer"
 URL = "https://files.wwpdb.org/pub/pdb/data/structures/all/mmCIF/{}.cif.gz"
 
@@ -214,9 +216,10 @@ WHEN NOT MATCHED THEN
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT 'bronze_entity' AS table_name, source_entry_id, count(*) AS row_count FROM pdb_lab.bronze.bronze_entity GROUP BY ALL
-# MAGIC UNION ALL SELECT 'bronze_entity_poly_seq', source_entry_id, count(*) FROM pdb_lab.bronze.bronze_entity_poly_seq GROUP BY ALL
-# MAGIC UNION ALL SELECT 'bronze_chem_comp', source_entry_id, count(*) FROM pdb_lab.bronze.bronze_chem_comp GROUP BY ALL
-# MAGIC UNION ALL SELECT 'bronze_pdbx_database_pdb_obs_spr', source_entry_id, count(*) FROM pdb_lab.bronze.bronze_pdbx_database_pdb_obs_spr GROUP BY ALL
-# MAGIC UNION ALL SELECT 'bronze_exptl', source_entry_id, count(*) FROM pdb_lab.bronze.bronze_exptl GROUP BY ALL
+# MAGIC USE CATALOG IDENTIFIER(:catalog);
+# MAGIC SELECT 'bronze_entity' AS table_name, source_entry_id, count(*) AS row_count FROM bronze.bronze_entity GROUP BY ALL
+# MAGIC UNION ALL SELECT 'bronze_entity_poly_seq', source_entry_id, count(*) FROM bronze.bronze_entity_poly_seq GROUP BY ALL
+# MAGIC UNION ALL SELECT 'bronze_chem_comp', source_entry_id, count(*) FROM bronze.bronze_chem_comp GROUP BY ALL
+# MAGIC UNION ALL SELECT 'bronze_pdbx_database_pdb_obs_spr', source_entry_id, count(*) FROM bronze.bronze_pdbx_database_pdb_obs_spr GROUP BY ALL
+# MAGIC UNION ALL SELECT 'bronze_exptl', source_entry_id, count(*) FROM bronze.bronze_exptl GROUP BY ALL
 # MAGIC ORDER BY table_name, source_entry_id

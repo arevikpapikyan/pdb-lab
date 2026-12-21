@@ -3,7 +3,7 @@
 # MAGIC Runs the whole pipeline and logs each run in `control.history_pdb_actualizer`.
 # MAGIC - Start the pipeline with this notebook, on demand or from the daily job.
 # MAGIC - At the start, adds a row with status `RUNNING`: run ID, user, trigger type, input IDs and start time.
-# MAGIC - Runs `02_bronze_ingest`, `02b_bronze_seqres`, then `03_silver`.
+# MAGIC - Runs `02_bronze_ingest`, `02b_bronze_seqres`, then `03_silver`, in the catalog from the `catalog` widget (default `pdb_lab`).
 # MAGIC - At the end, sets the end time and status `SUCCESS`, or `FAILED` with the failed step and a short error.
 # MAGIC   The full error of a step is in that step's run, linked from this notebook's output.
 # MAGIC - If a step fails, all changes of this run are rolled back: every bronze and silver table, the register
@@ -19,7 +19,9 @@
 import re
 import uuid
 
-CATALOG = "pdb_lab"
+# Catalog to work in: passed by the job, pdb_lab when the notebook is run alone
+dbutils.widgets.text("catalog", "pdb_lab")
+CATALOG = dbutils.widgets.get("catalog")
 HISTORY = f"{CATALOG}.control.history_pdb_actualizer"
 REGISTER = f"{CATALOG}.control.register_pdb_actualizer"
 SOURCE_FILES = f"{CATALOG}.control.source_files_pdb_actualizer"
@@ -107,7 +109,7 @@ step = None
 try:
     for step in STEPS:
         print(f"Running {step}")
-        dbutils.notebook.run(step, 0)  # 0 = no time limit
+        dbutils.notebook.run(step, 0, {"catalog": CATALOG})  # 0 = no time limit
 except Exception as e:
     error_message = short_error(step, e)
     try:
@@ -123,4 +125,5 @@ print(f"Run {run_id} finished")
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT * FROM pdb_lab.control.history_pdb_actualizer ORDER BY start_time DESC LIMIT 10
+# MAGIC USE CATALOG IDENTIFIER(:catalog);
+# MAGIC SELECT * FROM control.history_pdb_actualizer ORDER BY start_time DESC LIMIT 10

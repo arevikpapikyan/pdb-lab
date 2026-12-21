@@ -1,7 +1,16 @@
 -- Databricks notebook source
+-- Catalog to work in: passed by the job, pdb_lab when the notebook is run alone
+CREATE WIDGET TEXT catalog DEFAULT 'pdb_lab';
+
+-- COMMAND ----------
+
+USE CATALOG IDENTIFIER(:catalog);
+
+-- COMMAND ----------
+
 -- Add PDB IDs to the config table.
 -- MERGE only inserts IDs that aren't there yet, so re-running it creates no duplicates.
-MERGE INTO pdb_lab.control.config_pdb_actualizer AS t
+MERGE INTO control.config_pdb_actualizer AS t
 USING (
   SELECT upper(trim(entry_id)) AS entry_id
   FROM VALUES ('4HHB'), ('3J3Q') AS v(entry_id)
@@ -13,4 +22,4 @@ WHEN NOT MATCHED THEN
 
 -- COMMAND ----------
 
-SELECT * FROM pdb_lab.control.config_pdb_actualizer ORDER BY entry_id;
+SELECT * FROM control.config_pdb_actualizer ORDER BY entry_id;
