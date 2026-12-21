@@ -113,7 +113,7 @@ except Exception as e:
     try:
         rollback(versions_before)
         error_message += " (changes rolled back)"
-    except Exception as rollback_error:
+    except Exception as rollback_error:  # noqa: BLE001 - any rollback error must be logged
         error_message += f" (ROLLBACK FAILED: {str(rollback_error).strip().splitlines()[0]})"
     finish("FAILED", error_message[:1000])
     raise
