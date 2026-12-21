@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC Runs the whole pipeline and logs each run in `control.history_pdb_actualizer`.
 # MAGIC - Start the pipeline with this notebook, on demand or from the daily job.
@@ -69,7 +73,7 @@ versions_before = table_versions()
 
 # Input of this run: the active IDs from the config table (the same IDs 02_bronze_ingest reads)
 rows = spark.sql(f"SELECT entry_id FROM {CATALOG}.control.config_pdb_actualizer WHERE is_active").collect()
-input_ids = sorted({r.entry_id.upper() for r in rows})
+input_ids = sorted({r.entry_id.strip().upper() for r in rows})
 
 run_id = str(uuid.uuid4())
 spark.sql(
