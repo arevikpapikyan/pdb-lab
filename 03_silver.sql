@@ -4,6 +4,7 @@
 -- MAGIC - Gives each column its real type (numbers, dates, true/false) instead of text.
 -- MAGIC - A value that cannot be converted becomes NULL (try_cast), so a data error does not stop the pipeline.
 -- MAGIC - Renames `source_entry_id` to `entry_id` and drops `source_url`.
+-- MAGIC - `silver_pdb_seqres` keeps only the entries of `silver_entity` (the whole PDB is in bronze), with uppercase entry IDs.
 -- MAGIC - Rebuilds each table fully from bronze, so silver always matches the bronze snapshot.
 -- MAGIC - `CREATE OR REPLACE` swaps a table in one step and keeps its old versions (Delta history).
 
@@ -85,10 +86,25 @@ FROM pdb_lab.bronze.bronze_chem_comp;
 
 -- COMMAND ----------
 
+CREATE OR REPLACE TABLE pdb_lab.silver.silver_pdb_seqres
+COMMENT 'Sequence (FASTA) of each chain of the PDB entries in silver_entity, from pdb_seqres.txt'
+AS SELECT
+  upper(s.entry_id) AS entry_id,
+  s.chain_id,
+  s.mol_type,
+  try_cast(s.length AS INT) AS length,
+  s.name,
+  s.sequence
+FROM pdb_lab.bronze.bronze_pdb_seqres AS s
+WHERE upper(s.entry_id) IN (SELECT entry_id FROM pdb_lab.silver.silver_entity);
+
+-- COMMAND ----------
+
 -- Row counts per table and entry, to check the result
 SELECT 'silver_entity' AS table_name, entry_id, count(*) AS row_count FROM pdb_lab.silver.silver_entity GROUP BY ALL
 UNION ALL SELECT 'silver_exptl', entry_id, count(*) FROM pdb_lab.silver.silver_exptl GROUP BY ALL
 UNION ALL SELECT 'silver_pdbx_database_pdb_obs_spr', entry_id, count(*) FROM pdb_lab.silver.silver_pdbx_database_pdb_obs_spr GROUP BY ALL
 UNION ALL SELECT 'silver_entity_poly_seq', entry_id, count(*) FROM pdb_lab.silver.silver_entity_poly_seq GROUP BY ALL
 UNION ALL SELECT 'silver_chem_comp', entry_id, count(*) FROM pdb_lab.silver.silver_chem_comp GROUP BY ALL
+UNION ALL SELECT 'silver_pdb_seqres', entry_id, count(*) FROM pdb_lab.silver.silver_pdb_seqres GROUP BY ALL
 ORDER BY table_name, entry_id
