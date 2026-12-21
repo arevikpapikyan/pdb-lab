@@ -3,11 +3,12 @@
 # MAGIC Runs the whole pipeline and logs each run in `control.history_pdb_actualizer`.
 # MAGIC - Start the pipeline with this notebook, on demand or from the daily job.
 # MAGIC - At the start, adds a row with status `RUNNING`: run ID, user, trigger type, input IDs and start time.
-# MAGIC - Runs `02_bronze_ingest`, then `03_silver`.
+# MAGIC - Runs `02_bronze_ingest`, `02b_bronze_seqres`, then `03_silver`.
 # MAGIC - At the end, sets the end time and status `SUCCESS`, or `FAILED` with the failed step and a short error.
 # MAGIC   The full error of a step is in that step's run, linked from this notebook's output.
-# MAGIC - If a step fails, all changes of this run are rolled back: every bronze and silver table and the register
-# MAGIC   are restored to their Delta version from before the run, and tables created by the run are dropped.
+# MAGIC - If a step fails, all changes of this run are rolled back: every bronze and silver table, the register
+# MAGIC   and the source files table are restored to their Delta version from before the run,
+# MAGIC   and tables created by the run are dropped.
 # MAGIC   The history table is not rolled back, it keeps the log of the failed run.
 # MAGIC - After a failure the error is raised again, so the run is shown as failed.
 # MAGIC - Rows left `RUNNING` by an interrupted earlier run are set to `FAILED` at the start of the next run.
@@ -21,7 +22,8 @@ import uuid
 CATALOG = "pdb_lab"
 HISTORY = f"{CATALOG}.control.history_pdb_actualizer"
 REGISTER = f"{CATALOG}.control.register_pdb_actualizer"
-STEPS = ["./02_bronze_ingest", "./03_silver"]  # run in this order
+SOURCE_FILES = f"{CATALOG}.control.source_files_pdb_actualizer"
+STEPS = ["./02_bronze_ingest", "./02b_bronze_seqres", "./03_silver"]  # run in this order
 
 # How the run was started. The daily job passes {{job.trigger.type}}:
 # "periodic" for the scheduled run, other values (e.g. "onetime" for Run now) count as manual.
@@ -41,8 +43,8 @@ WHERE status = 'RUNNING'
 # COMMAND ----------
 
 def table_versions():
-    """Current Delta version of every table the pipeline writes: all bronze and silver tables and the register."""
-    tables = [REGISTER]
+    """Current Delta version of every table the pipeline writes: all bronze and silver tables, the register and the source files."""
+    tables = [REGISTER, SOURCE_FILES]
     for schema in ["bronze", "silver"]:
         rows = spark.sql(f"SHOW TABLES IN {CATALOG}.{schema}").collect()
         tables += [f"{CATALOG}.{schema}.{r.tableName}" for r in rows if not r.isTemporary]
